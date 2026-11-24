@@ -226,7 +226,8 @@ static void AddUIForType(EditorData& editorData, const DefParser& parser, const 
                     {
                         ImGui_Enabled enabled(!value.empty());
                         ImGui::SameLine();
-                        if (ImGui::SmallButton(ICON_FA_CIRCLE_ARROW_RIGHT "##GoToLink"))
+                        std::string label = ICON_FA_CIRCLE_ARROW_RIGHT "##GoToLink" + fieldDef.name;
+                        if (ImGui::SmallButton(label.c_str()))
                         {
                             editorData.m_selectedTableName = fieldDef.linkName;
                             editorData.m_selectedDataItemName = value;
