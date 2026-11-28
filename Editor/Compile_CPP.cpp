@@ -792,20 +792,12 @@ bool MakeCPP(const DBCompileSettings& compilerSettings, const DBRoot& dbRoot, co
     for (const auto& pair : s_data.tokenReplacement)
         StringReplaceAll(out, pair.first, pair.second.str());
 
-    // Create any directories needed
-    std::error_code ec;
-    std::filesystem::create_directories(std::filesystem::path(fileName).remove_filename().generic_string().c_str(), ec);
-
-    // write file out
-    FILE* file = nullptr;
-    fopen_s(&file, fileName, "wb");
-    if (!file)
+    // Write the data to disk
+    if (!WriteFileIfDifferent(fileName, out.data(), out.size()))
     {
         s_data.error << "Could not write to " << fileName;
         return false;
     }
-    fwrite(out.data(), out.length(), 1, file);
-    fclose(file);
 
     return true;
 }

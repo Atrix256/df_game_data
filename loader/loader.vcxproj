@@ -81,6 +81,7 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\Utils.cpp" />
     <ClCompile Include="DefParser.cpp" />
     <ClCompile Include="FileWatcher.cpp" />
     <ClCompile Include="loader.cpp" />

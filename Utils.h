@@ -10,3 +10,6 @@ struct AtExit
     ~AtExit() { m_func(); }
     std::function<void()> m_func;
 };
+
+// Returns false if it wanted to write the file but was unable to
+bool WriteFileIfDifferent(const char* fileName, const char* data, size_t size);

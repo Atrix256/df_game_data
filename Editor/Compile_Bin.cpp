@@ -488,20 +488,12 @@ bool MakeBin(const DBCompileSettings& compilerSettings, const DBRoot& dbRoot, co
         }
     }
 
-    // Create any directories needed
-    std::error_code ec;
-    std::filesystem::create_directories(std::filesystem::path(fileName).remove_filename().generic_string().c_str(), ec);
-
-    // write the data to disk
-    FILE* file = nullptr;
-    fopen_s(&file, fileName, "wb");
-    if (!file)
+    // Write the data to disk
+    if (!WriteFileIfDifferent(fileName, s_data.dataStack[0].data(), s_data.dataStack[0].size()))
     {
         s_data.error << "Could not write to " << fileName;
         return false;
     }
-    fwrite(s_data.dataStack[0].data(), s_data.dataStack[0].size(), 1, file);
-    fclose(file);
 
     return true;
 }
