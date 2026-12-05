@@ -246,10 +246,28 @@ static void AddUIForType(EditorData& editorData, const DefParser& parser, const 
                     tmpBuffer.resize(4096);
                     strcpy_s(tmpBuffer.data(), tmpBuffer.size(), value.c_str());
 
-                    if (ImGui::InputText(fieldName.c_str(), tmpBuffer.data(), tmpBuffer.size()))
+                    bool multiLine = false;
+                    for (const std::string& attribute : fieldDef.attributes)
                     {
-                        jsonData.m_data[jsonPathItem] = tmpBuffer.data();
-                        MarkDirty(editorData, jsonData);
+                        if (attribute == "multiline")
+                            multiLine = true;
+                    }
+
+                    if (multiLine)
+                    {
+                        if (ImGui::InputTextMultiline(fieldName.c_str(), tmpBuffer.data(), tmpBuffer.size()))
+                        {
+                            jsonData.m_data[jsonPathItem] = tmpBuffer.data();
+                            MarkDirty(editorData, jsonData);
+                        }
+                    }
+                    else
+                    {
+                        if (ImGui::InputText(fieldName.c_str(), tmpBuffer.data(), tmpBuffer.size()))
+                        {
+                            jsonData.m_data[jsonPathItem] = tmpBuffer.data();
+                            MarkDirty(editorData, jsonData);
+                        }
                     }
                     break;
                 }
@@ -312,6 +330,14 @@ static void AddUIForType(EditorData& editorData, const DefParser& parser, const 
                     break;
                 }
             }
+        }
+
+        if (fieldDef.fieldType != DefParser::FieldType::_struct && !fieldDef.comment.empty())
+        {
+            ImGui::SameLine();
+            std::string label = ICON_FA_CIRCLE_QUESTION "##Comment" + fieldDef.name;
+            ImGui::SmallButton(label.c_str());
+            ShowToolTip(fieldDef.comment.c_str(), false);
         }
 
         if (fieldDef.isArray)

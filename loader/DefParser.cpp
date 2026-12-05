@@ -66,32 +66,61 @@ bool DefParser::SkipWhiteSpaceAndNewlines(const char*& cursor)
 
 bool DefParser::SkipComments(const char*& cursor)
 {
-    if (cursor[0] != '/')
-        return false;
+    int lineStart = m_lineNumber;
+    const char* cursorStart = cursor;
 
-    // single line comment
-    if (cursor[1] == '/')
+    // Attributes: [[*]]
+    if (cursor[0] == '[' && cursor[1] == '[')
     {
         cursor += 2;
-        while (*cursor && *cursor != '\n')
+
+        while (cursor[0] && !(cursor[0] == ']' && cursor[1] == ']'))
             cursor++;
-        return true;
-    }
-    // multi line comment
-    else if (cursor[1] == '*')
-    {
-        cursor += 2;
-        while (cursor[0] && cursor[1] && !(cursor[0] == '*' && cursor[1] == '/'))
+
+        if (!cursor[0])
         {
-            if (*cursor == '\n')
-                m_lineNumber++;
-            cursor++;
+            m_errorText << "Error in " << m_path << "(" << m_lineNumber << ") : unclosed attribute";
+            return false;
         }
 
-        if (cursor[0] && cursor[1] && cursor[0] == '*' && cursor[1] == '/')
-            cursor += 2;
+        cursor += 2;
+        m_attributes.push_back({ m_path, lineStart, std::string(cursorStart + 2, cursor - cursorStart - 4) });
 
         return true;
+    }
+
+    // Comments: either // or /*
+    if (cursor[0] == '/')
+    {
+        // single line comment
+        if (cursor[1] == '/')
+        {
+            cursor += 2;
+            while (*cursor && *cursor != '\n')
+                cursor++;
+
+            m_comments.push_back({ m_path, lineStart, std::string(cursorStart + 2, cursor - cursorStart - 3) });
+
+            return true;
+        }
+        // multi line comment
+        else if (cursor[1] == '*')
+        {
+            cursor += 2;
+            while (cursor[0] && cursor[1] && !(cursor[0] == '*' && cursor[1] == '/'))
+            {
+                if (*cursor == '\n')
+                    m_lineNumber++;
+                cursor++;
+            }
+
+            if (cursor[0] && cursor[1] && cursor[0] == '*' && cursor[1] == '/')
+                cursor += 2;
+
+            m_comments.push_back({ m_path, lineStart, std::string(cursorStart + 2, cursor - cursorStart - 4) });
+
+            return true;
+        }
     }
 
     return false;
@@ -391,6 +420,8 @@ bool DefParser::ParseStructDef(const char*& cursor, bool isUnion)
         return false;
 
     Struct& newStruct = m_structs.emplace_back();
+    newStruct.path = m_path;
+    newStruct.lineNumber = m_lineNumber;
     newStruct.name = std::string(token.token);
     newStruct.isUnion = isUnion;
 
@@ -409,6 +440,7 @@ bool DefParser::ParseStructDef(const char*& cursor, bool isUnion)
             return false;
 
         StructField& newField = newStruct.fields.emplace_back();
+        newField.lineNumber = m_lineNumber;
 
         // First try pod
         const Enum* e = nullptr;
@@ -587,6 +619,8 @@ bool DefParser::ParseEnumDef(const char*& cursor)
 
     Enum& newEnum = m_enums.emplace_back();
     newEnum.name = std::string(token.token);
+    newEnum.path = m_path;
+    newEnum.lineNumber = m_lineNumber;
 
     GetToken(cursor, token);
     if (!TokenTypeExpected(token, TokenType::BraceBegin))
@@ -786,7 +820,197 @@ bool DefParser::Parse(const char* fileName)
         }
     }
 
+    AssignAttributes();
+
     return true;
+}
+
+void DefParser::AssignAttributes()
+{
+    // Assign the comments and attributes to the enums, structs and struct fields they belong to.
+    // The rule is:
+    // * if an attribute or comment shares a line number with an enum, struct or struct field, they get it.
+    // * else, the next enum, struct or struct field gets it
+    // There are unhandled edge cases here but good enough for now.
+
+    enum class WinnerType
+    {
+        Struct,
+        StructField,
+        Enum
+    };
+
+    struct Winner
+    {
+        WinnerType type;
+        int lineNumber;
+    };
+
+    // Comments
+    for (const TextAtLine& text : m_comments)
+    {
+        int bestStructIndex = -1;
+        int bestStructLine = -1;
+
+        int bestFieldIndex = -1;
+        int bestFieldStructIndex = -1;
+        int bestFieldLine = -1;
+
+        for (int structIndex = 0; structIndex < m_structs.size(); ++structIndex)
+        {
+            Struct& s = m_structs[structIndex];
+            if (s.path != text.path)
+                continue;
+
+            if (s.lineNumber >= text.lineNumber)
+            {
+                if (bestStructLine == -1 || bestStructLine > s.lineNumber)
+                {
+                    bestStructLine = s.lineNumber;
+                    bestStructIndex = structIndex;
+                }
+            }
+
+            for (int fieldIndex = 0; fieldIndex < s.fields.size(); ++fieldIndex)
+            {
+                StructField& f = s.fields[fieldIndex];
+
+                if (f.lineNumber >= text.lineNumber)
+                {
+                    if (bestFieldLine == -1 || bestFieldLine > f.lineNumber)
+                    {
+                        bestFieldLine = f.lineNumber;
+                        bestFieldStructIndex = structIndex;
+                        bestFieldIndex = fieldIndex;
+                    }
+                }
+            }
+        }
+
+        int bestEnumIndex = -1;
+        int bestEnumLine = -1;
+
+        for (int enumIndex = 0; enumIndex < m_enums.size(); ++enumIndex)
+        {
+            Enum& e = m_enums[enumIndex];
+            if (e.path != text.path)
+                continue;
+
+            if (e.lineNumber >= text.lineNumber)
+            {
+                if (bestEnumLine == -1 || bestEnumLine > e.lineNumber)
+                {
+                    bestEnumLine = e.lineNumber;
+                    bestEnumIndex = enumIndex;
+                }
+            }
+        }
+
+        std::vector<Winner> winners;
+        if (bestStructLine >= 0)
+            winners.push_back({ WinnerType::Struct, bestStructLine });
+        if (bestFieldLine >= 0)
+            winners.push_back({ WinnerType::StructField, bestFieldLine });
+        if (bestEnumLine >= 0)
+            winners.push_back({ WinnerType::Enum, bestEnumLine });
+
+        if (winners.empty())
+            continue;
+
+        std::sort(winners.begin(), winners.end(),
+            [](const Winner& a, const Winner& b) { return a.lineNumber < b.lineNumber; }
+        );
+
+        switch (winners[0].type)
+        {
+            case WinnerType::Struct: m_structs[bestStructIndex].comment = text.text; break;
+            case WinnerType::StructField: m_structs[bestFieldStructIndex].fields[bestFieldIndex].comment = text.text; break;
+            case WinnerType::Enum: m_enums[bestEnumIndex].comment = text.text; break;
+        }
+    }
+
+    // Attributes
+    for (const TextAtLine& text : m_attributes)
+    {
+        int bestStructIndex = -1;
+        int bestStructLine = -1;
+
+        int bestFieldIndex = -1;
+        int bestFieldStructIndex = -1;
+        int bestFieldLine = -1;
+
+        for (int structIndex = 0; structIndex < m_structs.size(); ++structIndex)
+        {
+            Struct& s = m_structs[structIndex];
+            if (s.path != text.path)
+                continue;
+
+            if (s.lineNumber >= text.lineNumber)
+            {
+                if (bestStructLine == -1 || bestStructLine > s.lineNumber)
+                {
+                    bestStructLine = s.lineNumber;
+                    bestStructIndex = structIndex;
+                }
+            }
+
+            for (int fieldIndex = 0; fieldIndex < s.fields.size(); ++fieldIndex)
+            {
+                StructField& f = s.fields[fieldIndex];
+
+                if (f.lineNumber >= text.lineNumber)
+                {
+                    if (bestFieldLine == -1 || bestFieldLine > f.lineNumber)
+                    {
+                        bestFieldLine = f.lineNumber;
+                        bestFieldStructIndex = structIndex;
+                        bestFieldIndex = fieldIndex;
+                    }
+                }
+            }
+        }
+
+        int bestEnumIndex = -1;
+        int bestEnumLine = -1;
+
+        for (int enumIndex = 0; enumIndex < m_enums.size(); ++enumIndex)
+        {
+            Enum& e = m_enums[enumIndex];
+            if (e.path != text.path)
+                continue;
+
+            if (e.lineNumber >= text.lineNumber)
+            {
+                if (bestEnumLine == -1 || bestEnumLine > e.lineNumber)
+                {
+                    bestEnumLine = e.lineNumber;
+                    bestEnumIndex = enumIndex;
+                }
+            }
+        }
+
+        std::vector<Winner> winners;
+        if (bestStructLine >= 0)
+            winners.push_back({ WinnerType::Struct, bestStructLine });
+        if (bestFieldLine >= 0)
+            winners.push_back({ WinnerType::StructField, bestFieldLine });
+        if (bestEnumLine >= 0)
+            winners.push_back({ WinnerType::Enum, bestEnumLine });
+
+        if (winners.empty())
+            continue;
+
+        std::sort(winners.begin(), winners.end(),
+            [](const Winner& a, const Winner& b) { return a.lineNumber < b.lineNumber; }
+        );
+
+        switch (winners[0].type)
+        {
+            case WinnerType::Struct: m_structs[bestStructIndex].attributes.push_back(text.text); break;
+            case WinnerType::StructField: m_structs[bestFieldStructIndex].fields[bestFieldIndex].attributes.push_back(text.text); break;
+            case WinnerType::Enum: m_enums[bestEnumIndex].attributes.push_back(text.text); break;
+        }
+    }
 }
 
 uint64_t DefParser::GetHash() const
@@ -797,6 +1021,12 @@ uint64_t DefParser::GetHash() const
     for (const DefParser::Struct& s : m_structs)
     {
         hash.Add(s.name);
+
+        // These don't want to be in the hash. editor only features.
+        //hash.Add(s.path);
+        //hash.Add(s.lineNumber);
+        //hash.Add(s.attributes);
+        //hash.Add(s.comment);
 
         for (const DefParser::StructField& f : s.fields)
         {
@@ -811,6 +1041,12 @@ uint64_t DefParser::GetHash() const
             // Default value doesn't need to be part of the hash.
             // It only affects what is written to the .bin when the field is missing from the json
             //hash.Add(f.dflt);
+
+            // These don't want to be in the hash. editor only features.
+            //hash.Add(f.lineNumber);
+
+            //hash.Add(f.attributes);
+            //hash.Add(f.comment);
         }
     }
 
@@ -820,6 +1056,12 @@ uint64_t DefParser::GetHash() const
 
         for (const std::string& l : e.labels)
             hash.Add(l);
+
+        // These don't want to be in the hash. editor only features.
+        //hash.Add(e.path);
+        //hash.Add(e.lineNumber);
+        //hash.Add(e.attributes);
+        //hash.Add(e.comment);
     }
 
     return hash.Result();

@@ -86,6 +86,8 @@ It just is.*/
 
 ```
 
+Comments become tooltips in the editor. If the comment is on the same line as something, it becomes a tooltip for that something. Else it becomes a tooltip for the next something. This means you can put a comment before or on the same line as a definition, for it to become a tooltip for that definition.
+
 ## Field Types
 
 Fields can be various types:
@@ -138,3 +140,16 @@ struct ArrayStruct
     Link<Monster> fears[];
 };
 ```
+### Attributes
+
+C++ style attributes are supported. Per the C++ spec, unknown attributes are ignored.
+
+```cpp
+struct MissionStep_Text
+{
+    string text[[multiline]]; // This becomes a multiline text box in editor
+};
+```
+
+Currently supported attributes:
+* multiline - strings become multiline text boxes in the editor.

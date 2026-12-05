@@ -49,6 +49,13 @@ public:
 
         // Zero initialized if empty
         std::string dflt;
+
+        // Where defined
+        int lineNumber = 1;
+
+        // Only used in editor
+        std::vector<std::string> attributes;
+        std::string comment;
     };
 
     struct Struct
@@ -56,6 +63,14 @@ public:
         std::string name;
         std::vector<StructField> fields;
         bool isUnion = false;
+
+        // Where defined
+        std::string path;
+        int lineNumber = 1;
+
+        // Only used in editor
+        std::vector<std::string> attributes;
+        std::string comment;
     };
 
     struct Enum
@@ -80,6 +95,14 @@ public:
 
         std::string name;
         std::vector<std::string> labels;
+
+        // Where defined
+        std::string path;
+        int lineNumber = 1;
+
+        // Only used in editor
+        std::vector<std::string> attributes;
+        std::string comment;
     };
 
     bool Parse(const char* fileName);
@@ -137,6 +160,8 @@ private:
     bool SkipWhiteSpaceAndNewlinesAndComments(const char*& cursor);
     bool SkipComments(const char*& cursor);
 
+    void AssignAttributes();
+
 private:
 
     int m_lineNumber = 1;
@@ -148,6 +173,15 @@ private:
 
     std::vector<Struct> m_structs;
     std::vector<Enum> m_enums;
+
+    struct TextAtLine
+    {
+        std::string path;
+        int lineNumber;
+        std::string text;
+    };
+    std::vector<TextAtLine> m_comments;
+    std::vector<TextAtLine> m_attributes;
 };
 
 inline bool IsSigned(DefParser::FieldType fieldType)
