@@ -89,6 +89,11 @@ public:
             return m_record != nullptr;
         }
 
+        void Reset()
+        {
+            m_record = nullptr;
+        }
+
     private:
         friend class Data_No_Obfuscation;
         T* m_record = nullptr;

@@ -134,6 +134,17 @@ public:
             return m_record != nullptr;
         }
 
+        void Reset()
+        {
+            m_record = nullptr;
+
+            if (m_recordName)
+            {
+                delete[] m_recordName;
+                m_recordName = nullptr;
+            }
+        }
+
     private:
         friend class Data;
         T* m_record = nullptr;

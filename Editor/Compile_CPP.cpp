@@ -752,6 +752,26 @@ static bool MakeHeader_Global(const DBCompileSettings& compilerSettings, const D
             indent << "        return m_record != nullptr;\n" <<
             indent << "    }\n" <<
             "\n" <<
+            indent << "    void Reset()\n" <<
+            indent << "    {\n" <<
+            indent << "        m_record = nullptr;\n"
+            ;
+
+        if (compilerSettings.hotReloading)
+        {
+            os <<
+                "\n" <<
+                indent << "        if (m_recordName)\n" <<
+                indent << "        {\n" <<
+                indent << "            delete[] m_recordName;\n" <<
+                indent << "            m_recordName = nullptr;\n" <<
+                indent << "        }\n"
+                ;
+        }
+
+        os <<
+            indent << "    }\n" <<
+            "\n" <<
             indent << "private:\n" <<
             indent << "    friend class " << compilerSettings.className << ";\n" <<
             indent << "    T* m_record = nullptr;\n";

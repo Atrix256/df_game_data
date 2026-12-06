@@ -90,6 +90,11 @@ public:
             return m_record != nullptr;
         }
 
+        void Reset()
+        {
+            m_record = nullptr;
+        }
+
     private:
         friend class ShopData;
         T* m_record = nullptr;
