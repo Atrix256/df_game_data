@@ -266,6 +266,7 @@ public:
     template <typename T>
     inline uint32_t GetCount() const;
 
+    // Get by index
     template <typename T>
     inline Record<T> Get(uint32_t index) const;
 
@@ -276,6 +277,11 @@ public:
         return Get((uint32_t)index);
     }
 
+    // Get by pointer, to turn a pointer into a record
+    template <typename T>
+    inline Record<T> Get(const T* ptr) const;
+
+    // Get by record name
     template <typename T>
     inline Record<T> Get(const char* name) const;
 
@@ -286,6 +292,7 @@ public:
         // An int version to catch index 0 not being ambiguous with nullptr
         return GetItem((uint32_t)index);
     }
+    inline ItemRecord GetItem(const Item* ptr) const;
     inline ItemRecord GetItem(const char* name) const;
 
     inline uint32_t GetCharacterCount() const;
@@ -295,6 +302,7 @@ public:
         // An int version to catch index 0 not being ambiguous with nullptr
         return GetCharacter((uint32_t)index);
     }
+    inline CharacterRecord GetCharacter(const Character* ptr) const;
     inline CharacterRecord GetCharacter(const char* name) const;
 
 private:
@@ -541,6 +549,13 @@ inline Data::CharacterRecord Data::Get<Data::Character>(uint32_t index) const
 }
 
 template <>
+inline Data::CharacterRecord Data::Get<Data::Character>(const Data::Character* ptr) const
+{
+    uint32_t index = uint32_t(ptr - m_table_Character.ptr);
+    return Get<Data::Character>(index);
+}
+
+template <>
 inline Data::CharacterRecord Data::Get<Data::Character>(const char* name) const
 {
     CharacterRecord ret;
@@ -584,6 +599,11 @@ inline Data::CharacterRecord Data::GetCharacter(uint32_t index) const
     return Get<Character>(index);
 }
 
+inline Data::CharacterRecord Data::GetCharacter(const Data::Character* ptr) const
+{
+    return Get<Character>(ptr);
+}
+
 inline Data::CharacterRecord Data::GetCharacter(const char* name) const
 {
     return Get<Character>(name);
@@ -611,6 +631,13 @@ inline Data::ItemRecord Data::Get<Data::Item>(uint32_t index) const
     ret.m_generation = m_generation;
 
     return ret;
+}
+
+template <>
+inline Data::ItemRecord Data::Get<Data::Item>(const Data::Item* ptr) const
+{
+    uint32_t index = uint32_t(ptr - m_table_Item.ptr);
+    return Get<Data::Item>(index);
 }
 
 template <>
@@ -655,6 +682,11 @@ inline uint32_t Data::GetItemCount() const
 inline Data::ItemRecord Data::GetItem(uint32_t index) const
 {
     return Get<Item>(index);
+}
+
+inline Data::ItemRecord Data::GetItem(const Data::Item* ptr) const
+{
+    return Get<Item>(ptr);
 }
 
 inline Data::ItemRecord Data::GetItem(const char* name) const

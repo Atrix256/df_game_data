@@ -357,6 +357,7 @@ public:
     template <typename T>
     inline uint32_t GetCount() const;
 
+    // Get by index
     template <typename T>
     inline Record<T> Get(uint32_t index) const;
 
@@ -367,6 +368,10 @@ public:
         return Get((uint32_t)index);
     }
 
+    // Get by pointer, to turn a pointer into a record
+    template <typename T>
+    inline Record<T> Get(const T* ptr) const;
+
     inline uint32_t GetPeopleCount() const;
     inline PeopleRecord GetPeople(uint32_t index) const;
     inline PeopleRecord GetPeople(int index) const
@@ -374,6 +379,7 @@ public:
         // An int version to catch index 0 not being ambiguous with nullptr
         return GetPeople((uint32_t)index);
     }
+    inline PeopleRecord GetPeople(const People* ptr) const;
 
     inline uint32_t GetEntryCount() const;
     inline EntryRecord GetEntry(uint32_t index) const;
@@ -382,6 +388,7 @@ public:
         // An int version to catch index 0 not being ambiguous with nullptr
         return GetEntry((uint32_t)index);
     }
+    inline EntryRecord GetEntry(const Entry* ptr) const;
 
 private:
     uint32_t m_table_Entry_count = 0;
@@ -728,6 +735,13 @@ inline Data::EntryRecord Data::Get<Data::Entry>(uint32_t index) const
     return ret;
 }
 
+template <>
+inline Data::EntryRecord Data::Get<Data::Entry>(const Data::Entry* ptr) const
+{
+    uint32_t index = uint32_t(ptr - m_table_Entry.ptr);
+    return Get<Data::Entry>(index);
+}
+
 inline uint32_t Data::GetEntryCount() const
 {
     return GetCount<Entry>();
@@ -736,6 +750,11 @@ inline uint32_t Data::GetEntryCount() const
 inline Data::EntryRecord Data::GetEntry(uint32_t index) const
 {
     return Get<Entry>(index);
+}
+
+inline Data::EntryRecord Data::GetEntry(const Data::Entry* ptr) const
+{
+    return Get<Entry>(ptr);
 }
 
 template <>
@@ -755,6 +774,13 @@ inline Data::PeopleRecord Data::Get<Data::People>(uint32_t index) const
     return ret;
 }
 
+template <>
+inline Data::PeopleRecord Data::Get<Data::People>(const Data::People* ptr) const
+{
+    uint32_t index = uint32_t(ptr - m_table_People.ptr);
+    return Get<Data::People>(index);
+}
+
 inline uint32_t Data::GetPeopleCount() const
 {
     return GetCount<People>();
@@ -763,4 +789,9 @@ inline uint32_t Data::GetPeopleCount() const
 inline Data::PeopleRecord Data::GetPeople(uint32_t index) const
 {
     return Get<People>(index);
+}
+
+inline Data::PeopleRecord Data::GetPeople(const Data::People* ptr) const
+{
+    return Get<People>(ptr);
 }

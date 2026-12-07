@@ -357,6 +357,7 @@ public:
     template <typename T>
     inline uint32_t GetCount() const;
 
+    // Get by index
     template <typename T>
     inline Record<T> Get(uint32_t index) const;
 
@@ -367,6 +368,10 @@ public:
         return Get((uint32_t)index);
     }
 
+    // Get by pointer, to turn a pointer into a record
+    template <typename T>
+    inline Record<T> Get(const T* ptr) const;
+
     inline uint32_t GetPeopleCount() const;
     inline PeopleRecord GetPeople(uint32_t index) const;
     inline PeopleRecord GetPeople(int index) const
@@ -374,6 +379,7 @@ public:
         // An int version to catch index 0 not being ambiguous with nullptr
         return GetPeople((uint32_t)index);
     }
+    inline PeopleRecord GetPeople(const People* ptr) const;
 
     inline uint32_t GetEntryCount() const;
     inline EntryRecord GetEntry(uint32_t index) const;
@@ -382,6 +388,7 @@ public:
         // An int version to catch index 0 not being ambiguous with nullptr
         return GetEntry((uint32_t)index);
     }
+    inline EntryRecord GetEntry(const Entry* ptr) const;
 
 private:
     uint32_t m_table_Entry_count = 0;
@@ -706,6 +713,13 @@ inline Data_No_Obfuscation::EntryRecord Data_No_Obfuscation::Get<Data_No_Obfusca
     return ret;
 }
 
+template <>
+inline Data_No_Obfuscation::EntryRecord Data_No_Obfuscation::Get<Data_No_Obfuscation::Entry>(const Data_No_Obfuscation::Entry* ptr) const
+{
+    uint32_t index = uint32_t(ptr - m_table_Entry.ptr);
+    return Get<Data_No_Obfuscation::Entry>(index);
+}
+
 inline uint32_t Data_No_Obfuscation::GetEntryCount() const
 {
     return GetCount<Entry>();
@@ -714,6 +728,11 @@ inline uint32_t Data_No_Obfuscation::GetEntryCount() const
 inline Data_No_Obfuscation::EntryRecord Data_No_Obfuscation::GetEntry(uint32_t index) const
 {
     return Get<Entry>(index);
+}
+
+inline Data_No_Obfuscation::EntryRecord Data_No_Obfuscation::GetEntry(const Data_No_Obfuscation::Entry* ptr) const
+{
+    return Get<Entry>(ptr);
 }
 
 template <>
@@ -733,6 +752,13 @@ inline Data_No_Obfuscation::PeopleRecord Data_No_Obfuscation::Get<Data_No_Obfusc
     return ret;
 }
 
+template <>
+inline Data_No_Obfuscation::PeopleRecord Data_No_Obfuscation::Get<Data_No_Obfuscation::People>(const Data_No_Obfuscation::People* ptr) const
+{
+    uint32_t index = uint32_t(ptr - m_table_People.ptr);
+    return Get<Data_No_Obfuscation::People>(index);
+}
+
 inline uint32_t Data_No_Obfuscation::GetPeopleCount() const
 {
     return GetCount<People>();
@@ -741,4 +767,9 @@ inline uint32_t Data_No_Obfuscation::GetPeopleCount() const
 inline Data_No_Obfuscation::PeopleRecord Data_No_Obfuscation::GetPeople(uint32_t index) const
 {
     return Get<People>(index);
+}
+
+inline Data_No_Obfuscation::PeopleRecord Data_No_Obfuscation::GetPeople(const Data_No_Obfuscation::People* ptr) const
+{
+    return Get<People>(ptr);
 }

@@ -295,6 +295,15 @@ static bool MakeHeader_StructLoading(const DBCompileSettings& compilerSettings, 
         publicInterface << "    return ret;\n";
         publicInterface << "}\n";
 
+        // look up record by pointer
+        publicInterface << "\n";
+        publicInterface << "template <>\n";
+        publicInterface << "inline " << compilerSettings.className << "::" << pair.first << "Record " << compilerSettings.className << "::Get<" << compilerSettings.className << "::" << pair.first << ">(const " << compilerSettings.className << "::" << pair.first << "* ptr) const\n";
+        publicInterface << "{\n";
+        publicInterface << "    uint32_t index = uint32_t(ptr - m_table_" << pair.first << ".ptr);\n";
+        publicInterface << "    return Get<" << compilerSettings.className << "::" << pair.first << ">(index);\n";
+        publicInterface << "}\n";
+
         // If we have the name entries, have an interface to look up by name
         if (compilerSettings.includeEntryLUT)
         {
@@ -359,6 +368,11 @@ static bool MakeHeader_StructLoading(const DBCompileSettings& compilerSettings, 
             "inline " << compilerSettings.className << "::" << pair.first << "Record " << compilerSettings.className << "::Get" << pair.first << "(uint32_t index) const\n" <<
             "{\n" <<
             "    return Get<" << pair.first << ">(index);\n" <<
+            "}\n"
+            "\n" <<
+            "inline " << compilerSettings.className << "::" << pair.first << "Record " << compilerSettings.className << "::Get" << pair.first << "(const " << compilerSettings.className << "::" << pair.first << "* ptr) const\n" <<
+            "{\n" <<
+            "    return Get<" << pair.first << ">(ptr);\n" <<
             "}\n"
             ;
 
@@ -553,6 +567,7 @@ static bool MakeHeader_Global(const DBCompileSettings& compilerSettings, const D
     {
         s_data.tokenReplacement["/*$RecordGetFwd$*/"] <<
             "\n"
+            "    // Get by record name\n"
             "    template <typename T>\n"
             "    inline Record<T> Get(const char* name) const;\n"
             ;
@@ -585,6 +600,7 @@ static bool MakeHeader_Global(const DBCompileSettings& compilerSettings, const D
                         "        // An int version to catch index 0 not being ambiguous with nullptr\n"
                         "        return Get" << s.name << "((uint32_t)index);\n"
                         "    }\n"
+                        "    inline " << s.name << "Record Get" << s.name << "(const " << s.name << "* ptr) const;\n"
                         ;
 
                     if (compilerSettings.includeEntryLUT)

@@ -196,6 +196,7 @@ public:
     template <typename T>
     inline uint32_t GetCount() const;
 
+    // Get by index
     template <typename T>
     inline Record<T> Get(uint32_t index) const;
 
@@ -206,6 +207,11 @@ public:
         return Get((uint32_t)index);
     }
 
+    // Get by pointer, to turn a pointer into a record
+    template <typename T>
+    inline Record<T> Get(const T* ptr) const;
+
+    // Get by record name
     template <typename T>
     inline Record<T> Get(const char* name) const;
 
@@ -216,6 +222,7 @@ public:
         // An int version to catch index 0 not being ambiguous with nullptr
         return GetItem((uint32_t)index);
     }
+    inline ItemRecord GetItem(const Item* ptr) const;
     inline ItemRecord GetItem(const char* name) const;
 
 private:
@@ -386,6 +393,13 @@ inline ShopData::ItemRecord ShopData::Get<ShopData::Item>(uint32_t index) const
 }
 
 template <>
+inline ShopData::ItemRecord ShopData::Get<ShopData::Item>(const ShopData::Item* ptr) const
+{
+    uint32_t index = uint32_t(ptr - m_table_Item.ptr);
+    return Get<ShopData::Item>(index);
+}
+
+template <>
 inline ShopData::ItemRecord ShopData::Get<ShopData::Item>(const char* name) const
 {
     ItemRecord ret;
@@ -421,6 +435,11 @@ inline uint32_t ShopData::GetItemCount() const
 inline ShopData::ItemRecord ShopData::GetItem(uint32_t index) const
 {
     return Get<Item>(index);
+}
+
+inline ShopData::ItemRecord ShopData::GetItem(const ShopData::Item* ptr) const
+{
+    return Get<Item>(ptr);
 }
 
 inline ShopData::ItemRecord ShopData::GetItem(const char* name) const

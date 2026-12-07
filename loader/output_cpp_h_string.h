@@ -162,6 +162,7 @@ public:
     template <typename T>
     inline uint32_t GetCount() const;
 
+    // Get by index
     template <typename T>
     inline Record<T> Get(uint32_t index) const;
 
@@ -171,6 +172,10 @@ public:
     {
         return Get((uint32_t)index);
     }
+
+    // Get by pointer, to turn a pointer into a record
+    template <typename T>
+    inline Record<T> Get(const T* ptr) const;
 /*$RecordGetFwd$*/
 private:
 /*$PrivateStorage$*/};
