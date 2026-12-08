@@ -560,7 +560,7 @@ inline Data::CharacterRecord Data::Get<Data::Character>(const char* name) const
 {
     CharacterRecord ret;
 
-    if(!name)
+    if (!name)
         return ret;
 
     Ptr64<char>* array = m_table_Character_names.ptr;
@@ -648,7 +648,7 @@ inline Data::ItemRecord Data::Get<Data::Item>(const char* name) const
 {
     ItemRecord ret;
 
-    if(!name)
+    if (!name)
         return ret;
 
     Ptr64<char>* array = m_table_Item_names.ptr;

@@ -404,7 +404,7 @@ inline ShopData::ItemRecord ShopData::Get<ShopData::Item>(const char* name) cons
 {
     ItemRecord ret;
 
-    if(!name)
+    if (!name)
         return ret;
 
     Ptr64<char>* array = m_table_Item_names.ptr;
