@@ -392,7 +392,8 @@ static void AddUIForType(EditorData& editorData, const DefParser& parser, const 
 
     if (fieldDef.isArray)
     {
-        if (!fixedSizedArray && ImGui::Button("Add Item"))
+        std::string label = std::string("Add ") + fieldDef.name + " Item";
+        if (!fixedSizedArray && ImGui::Button(label.c_str()))
         {
             jsonData.m_data[jsonPath].push_back(nullptr);
             MarkDirty(editorData, jsonData);
