@@ -313,6 +313,9 @@ static bool MakeHeader_StructLoading(const DBCompileSettings& compilerSettings, 
             publicInterface << "{\n";
             publicInterface << "    " << pair.first << "Record ret;\n";
             publicInterface << "\n";
+            publicInterface << "    if(!name)\n";
+            publicInterface << "        return ret;\n";
+            publicInterface << "\n";
             publicInterface << "    Ptr64<char>* array = m_table_" << pair.first << "_names.ptr;\n";
             publicInterface << "    const uint32_t count = m_table_" << pair.first << "_count;\n";
             publicInterface << "\n";

@@ -560,6 +560,9 @@ inline Data::CharacterRecord Data::Get<Data::Character>(const char* name) const
 {
     CharacterRecord ret;
 
+    if(!name)
+        return ret;
+
     Ptr64<char>* array = m_table_Character_names.ptr;
     const uint32_t count = m_table_Character_count;
 
@@ -644,6 +647,9 @@ template <>
 inline Data::ItemRecord Data::Get<Data::Item>(const char* name) const
 {
     ItemRecord ret;
+
+    if(!name)
+        return ret;
 
     Ptr64<char>* array = m_table_Item_names.ptr;
     const uint32_t count = m_table_Item_count;
