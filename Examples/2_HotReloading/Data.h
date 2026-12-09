@@ -89,9 +89,16 @@ public:
             m_record = other.m_record;
             m_parent = other.m_parent;
             m_generation = other.m_generation;
-            size_t nameLen = strlen(other.m_recordName);
-            m_recordName = new char[nameLen + 1];
-            memcpy(m_recordName, other.m_recordName, nameLen+1);
+            if (other.m_recordName)
+            {
+                size_t nameLen = strlen(other.m_recordName);
+                m_recordName = new char[nameLen + 1];
+                memcpy(m_recordName, other.m_recordName, nameLen+1);
+            }
+            else
+            {
+                m_recordName = nullptr;
+            }
         }
 
         Record(Record&& other) noexcept

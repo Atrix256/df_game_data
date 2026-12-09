@@ -709,9 +709,16 @@ static bool MakeHeader_Global(const DBCompileSettings& compilerSettings, const D
                 indent << "        m_record = other.m_record;\n" <<
                 indent << "        m_parent = other.m_parent;\n" <<
                 indent << "        m_generation = other.m_generation;\n" <<
-                indent << "        size_t nameLen = strlen(other.m_recordName);\n" <<
-                indent << "        m_recordName = new char[nameLen + 1];\n" <<
-                indent << "        memcpy(m_recordName, other.m_recordName, nameLen+1);\n" <<
+                indent << "        if (other.m_recordName)\n" <<
+                indent << "        {\n" <<
+                indent << "            size_t nameLen = strlen(other.m_recordName);\n" <<
+                indent << "            m_recordName = new char[nameLen + 1];\n" <<
+                indent << "            memcpy(m_recordName, other.m_recordName, nameLen+1);\n" <<
+                indent << "        }\n" <<
+                indent << "        else\n" <<
+                indent << "        {\n" <<
+                indent << "            m_recordName = nullptr;\n" <<
+                indent << "        }\n" <<
                 indent << "    }\n" <<
                 "\n" <<
                 indent << "    Record(Record&& other) noexcept\n" <<
